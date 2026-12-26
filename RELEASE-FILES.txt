@@ -1,0 +1,11 @@
+# Explicit public release allowlist.
+.gitignore
+LICENSE
+README.md
+RELEASE-FILES.txt
+THIRD-PARTY-NOTICES.md
+index.html
+tests/helper.test.mjs
+tests/load.mjs
+tests/logic.test.mjs
+tests/package.test.mjs

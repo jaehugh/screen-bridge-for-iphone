@@ -1,0 +1,6 @@
+# Private hand-over material and test output. Never publish these.
+review/
+node_modules/
+*.h264
+*.exe
+*.log

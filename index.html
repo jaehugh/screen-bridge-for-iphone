@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<!-- Screen Bridge for iPhone. SPDX-License-Identifier: MIT. See LICENSE and THIRD-PARTY-NOTICES.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Screen Bridge for iPhone</title>
+<meta name="claude:search" content="A Windows desktop app that shows an iPhone screen live on a PC through AirPlay, right inside the app's window, so any screen recorder can record it. View only: it does not control the iPhone. In a browser it explains what it does and how to set it up. Teal page with an orange suspension bridge joining a PC and a phone. Also: screen mirroring, AirPlay receiver.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0a2026);--ink:light-dark(#10262b,#eaf4f5);--soft:light-dark(#47616a,#a9c3c9);
+--panel:light-dark(#eef5f5,#113039);--line:light-dark(#c5d8da,#2a4d56);
+--bay:light-dark(#0b4f5c,#073640);--act:light-dark(#c13a16,#ff7d5a);--on-act:light-dark(#fff,#2a0d04);
+--good:light-dark(#0b6b5d,#6fdcc5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+p{margin:0;max-width:68ch}a{color:inherit;text-underline-offset:3px}
+ol,ul{margin:0;padding-left:1.3em}li{margin-block:6px}li::marker{color:var(--act);font-weight:800}
+code{font:15px/1.4 Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:auto;display:grid;gap:20px}
+.two{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stack{display:grid;gap:12px;align-content:start}
+.soft{color:var(--soft)}
+
+button,.btn{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:44px;padding:12px 18px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+button:hover,.btn:hover{border-color:var(--act)}
+button.main{background:var(--act);border-color:var(--act);color:var(--on-act)}
+button:disabled{opacity:.55;cursor:default}
+button.text{border-color:transparent;background:none;padding:10px 8px;text-decoration:underline;text-underline-offset:3px;font-size:15px}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px;box-shadow:0 0 0 2px #10262b}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input,textarea{font-family:inherit;font-size:16px;line-height:1.4;min-height:44px;width:100%;padding:9px 12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:190px;resize:vertical}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+pre{overflow:auto;max-height:220px;margin:0;padding:12px;border-radius:8px;background:var(--panel);font:14px/1.45 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.hero{background:var(--bay);color:#fff;padding-bottom:0;overflow:clip}
+.hero p{color:#e2f1f2;font-size:17px}
+.hero button,.hero .btn{background:transparent;color:#fff;border-color:#8fbac1}
+.hero button:hover,.hero .btn:hover{border-color:#fff}
+.hero button.main,.hero .btn.main{background:#ffd23f;border-color:#ffd23f;color:#10262b}
+#stage{display:block;width:100%;height:auto;margin-top:4px;overflow:visible}
+.top{display:grid;gap:20px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:end}
+@media(max-width:800px){.top{grid-template-columns:minmax(0,1fr)}}
+.inapp .hero{padding-block:22px}.inapp .hero .lead,.inapp #stage{display:none}
+.inapp h1{font-size:28px}
+
+.module{border:2px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,28px);display:grid;gap:18px;align-content:start}
+.state{display:grid;gap:10px;background:var(--panel);border-radius:10px;padding:16px}
+.state strong{font-size:21px;line-height:1.2;display:flex;gap:10px;align-items:center}
+.state strong::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:var(--soft)}
+.state[data-k=waiting] strong::before,.state[data-k=linked] strong::before,.state[data-k=starting] strong::before{background:#e0a100}
+.state[data-k=connected] strong::before{background:var(--good)}
+.state[data-k=stuck] strong::before,.state[data-k=outside] strong::before{background:var(--act)}
+.view{position:relative;display:grid;place-items:center;min-height:min(64vh,560px);border-radius:14px;overflow:hidden;background:#0c1f24;color:#fff}
+.view canvas{display:none;max-width:100%;max-height:max(420px,calc(100vh - 380px))}.view.live canvas{display:block}
+.view .how{padding:24px;font-size:18px}.view .how li::marker{color:#ffd23f}.view.live .how{display:none}
+.view button{display:none;position:absolute;top:14px;left:14px;background:#0c1f24;color:#fff;opacity:0}
+.view.fill{position:fixed;inset:0;z-index:9;border-radius:0;background:#000;cursor:none}
+.view.fill canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
+.view.fill button{display:inline-flex}.view.fill.move{cursor:auto}.view.fill.move button,.view.fill button:focus-visible{opacity:1}
+.msg{border-radius:8px;padding:12px 14px;background:var(--panel);border:2px solid var(--act)}
+footer{background:var(--bay);color:#e2f1f2}footer p{max-width:90ch;font-size:15px}
+</style>
+</head>
+<body>
+
+<header class="band hero" id="hero"><div class="wrap">
+  <div class="top">
+    <div class="stack">
+      <h1>See and record your iPhone on your PC</h1>
+      <p class="lead">See your iPhone live in a window you can record with any screen recorder.</p>
+    </div>
+    <div class="stack lead">
+      <p id="ctaText">Screen Bridge for iPhone is a free Windows app you install from the Claude desktop app.</p>
+      <div class="row"><button class="main" id="cta">How to install</button></div>
+    </div>
+  </div>
+  <svg viewBox="0 0 960 400" id="stage" role="img" aria-label="A PC and an iPhone joined by a bridge. The PC shows the same screen as the phone.">
+    <defs><g id="screens">
+      <g><rect width="100" height="204" fill="#f6fafa"/><g fill="#0b4f5c"><rect x="12" y="26" width="20" height="20" rx="5"/><rect x="40" y="26" width="20" height="20" rx="5" fill="#f0512d"/><rect x="68" y="26" width="20" height="20" rx="5"/><rect x="12" y="56" width="20" height="20" rx="5" fill="#ffd23f"/><rect x="40" y="56" width="20" height="20" rx="5"/><rect x="68" y="56" width="20" height="20" rx="5" fill="#5aa9b5"/><rect x="12" y="86" width="20" height="20" rx="5"/><rect x="40" y="86" width="20" height="20" rx="5" fill="#5aa9b5"/></g><rect x="8" y="168" width="84" height="28" rx="8" fill="#d3e5e7"/></g>
+    </g></defs>
+    <circle cx="545" cy="96" r="52" fill="#ffd23f" opacity=".9"/>
+    <path d="M0 250C90 214 150 226 240 246S420 210 520 238 720 212 800 236 920 224 960 232V400H0z" fill="#1b7484"/>
+    <path d="M-1500 250H1V400H-1500zM959 232H2460V400H959z" fill="#1b7484"/><path d="M-1500 318H2460v82H-1500z" fill="#12606f"/>
+    <path d="M330 340h110M520 362h150M400 384h70M610 334h60" stroke="#5aa9b5" stroke-width="4" stroke-linecap="round"/>
+    <g stroke="#f0512d" fill="none"><path d="M236 208Q330 232 392 92 480 330 568 92 640 232 744 208" stroke-width="7"/>
+      <path d="M418 160V288M444 214V288M480 236V288M516 214V288M542 160V288M366 156V288M340 194V288M314 212V288M594 156V288M620 194V288M646 212V288" stroke-width="3"/></g>
+    <g fill="#f0512d"><path d="M380 84h10V346H380zM396 84h10V346H396zM380 110h26v10H380zM380 170h26v10H380zM380 230h26v10H380zM556 84h10V346H556zM572 84h10V346H572zM556 110h26v10H556zM556 170h26v10H556zM556 230h26v10H556z"/><path d="M220 286H760v12H220z"/></g>
+    <path d="M400 84h6V346h-6zM576 84h6V346h-6zM220 294H760v4H220z" fill="#b13212"/>
+    <path d="M0 330C80 296 200 296 262 400H0zM960 322C880 292 760 300 700 400h260z" fill="#063039"/><path d="M-1500 330H1V400H-1500z" fill="#063039"/><path d="M959 322H2460V400H959z" fill="#063039"/>
+    <g><rect x="20" y="78" width="250" height="172" rx="10" fill="#0c1f24"/><rect x="30" y="88" width="230" height="146" fill="#bfe0e4"/><rect x="106" y="96" width="78" height="138" fill="#10262b"/><svg x="110" y="106" width="70" height="128" viewBox="0 0 100 183" preserveAspectRatio="xMidYMin slice"><use href="#screens"/></svg><path d="M126 250h38l8 44h-54z" fill="#17343b"/><rect x="96" y="292" width="98" height="10" rx="4" fill="#0c1f24"/></g>
+    <g><rect x="744" y="62" width="128" height="254" rx="22" fill="#0c1f24"/><rect x="744" y="62" width="128" height="254" rx="22" fill="none" stroke="#87a8ae" stroke-width="3"/><svg x="753" y="72" width="110" height="234" viewBox="0 0 100 204" preserveAspectRatio="none"><use href="#screens"/></svg><rect x="788" y="78" width="40" height="10" rx="5" fill="#0c1f24"/></g>
+  </svg>
+</div></header>
+
+<main id="app" class="band" hidden><div class="wrap">
+  <div id="appMsg" class="msg" role="alert" hidden></div>
+  <div class="two">
+    <section class="module" id="cast" aria-labelledby="castH">
+      <div class="stack"><h2 id="castH">iPhone screen</h2><p class="soft">Your iPhone, live in this window. You can watch and record it, but you can't tap or control it from here.</p></div>
+      <div class="state" id="castState" aria-live="polite"><strong id="castTitle">Checking this PC</strong><p id="castText"></p><div class="row" id="castActions"></div></div>
+      <div class="view" id="view" hidden><canvas id="live" width="2" height="2" role="img" aria-label="Live iPhone screen"></canvas>
+        <div class="how stack"><h3>On your iPhone</h3><ol>
+          <li>Join the same Wi-Fi as this PC.</li>
+          <li>Open Control Center and tap Screen Mirroring.</li>
+          <li>Choose <strong id="castName">uxplay-windows</strong>.</li></ol></div>
+        <button id="unfill">Back (Esc)</button></div>
+      <p class="msg" id="netWarn" hidden>Windows treats your network as Public, which can block casting. If your iPhone can't find this PC and you are on your own home or office network, open Windows Settings, Network &amp; internet, your network's properties, and choose Private.</p>
+      <div class="stack"><h3>Record it</h3><ol>
+        <li>Press <strong>Fill the window</strong> so only your iPhone shows. Press Esc to come back.</li>
+        <li>In your screen recorder, pick the Screen Bridge for iPhone window or your whole screen.</li>
+        <li>To record the iPhone's sound, turn on system or desktop audio in the recorder.</li></ol>
+        <p class="soft">Apps that protect their video, such as paid streaming services, may show a black screen. Casting stops when you close Screen Bridge.</p></div>
+      <details id="castMore"><summary>Activity and receiver folder</summary><div class="stack">
+        <pre id="castLog">Nothing yet.</pre>
+        <label for="rxPath">Receiver in another folder (full path to uxplay-windows.exe)<input id="rxPath" autocomplete="off" spellcheck="false" placeholder="C:\Tools\uxplay\uxplay-windows.exe"></label>
+        <div class="row"><button id="rxSave">Use this folder</button><button class="text" id="rxCheck">Check again</button></div></div></details>
+    </section>
+  </div>
+</div></main>
+
+<main id="about">
+  <section class="band"><div class="wrap two">
+    <div class="stack"><h2>See your iPhone on your PC</h2><p>Your iPhone sends its screen over your Wi-Fi with AirPlay, the same way it would to an Apple TV. A free program called uxplay-windows receives it, and Screen Bridge shows it live in its own window. Record that window with any screen recorder.</p><p>Screen Bridge finds the receiver or installs it when you ask, then starts it, stops it and tells you what it is doing.</p></div>
+    <div class="stack"><h2>What it does not do</h2><p>It can't tap, type or control your iPhone, and it doesn't record by itself. Use the screen recorder you like.</p><p>While you cast, the iPhone's sound plays through the PC. That is how AirPlay works. Your iPhone and PC must be on the same network.</p></div>
+  </div></section>
+  <section class="band" id="install" style="background:var(--panel)"><div class="wrap two">
+    <div class="stack"><h2>Install it</h2><ol>
+      <li>You need a Windows 10 or 11 PC and the Claude desktop app, signed in.</li>
+      <li>Make your own private copy from the source file. See the next part.</li>
+      <li>Open your copy inside the Claude desktop app.</li>
+      <li>Open the page's menu and choose <strong>Install as app</strong>.</li>
+      <li>Open Screen Bridge for iPhone from the Start menu and press <strong>Turn on</strong>. Claude asks if it may run programs and change files, because it has to start the receiver.</li></ol></div>
+    <div class="stack" id="copyBox"><h2>Make your own copy</h2><p>Claude only lets an app run programs on your PC when the app belongs to your own account. In the Claude desktop app, start a Code session in the folder that holds this source, then paste this:</p>
+      <label for="copyText">Message for Claude<textarea id="copyText" readonly></textarea></label>
+      <div class="row"><button class="main" id="copyBtn">Copy message</button><button class="text" id="recheck" hidden>Check permission again</button></div></div>
+  </div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <p><strong>Your screen stays with you.</strong> The picture goes from your iPhone to this PC over your own network. Screen Bridge doesn't upload or save it. Its only files are a small helper, the receiver options it passes on, and your settings, in the .screen-bridge folder of your Windows user folder.</p>
+  <p>The receiver, <a href="https://github.com/leapbtw/uxplay-windows">uxplay-windows</a>, is separate free software built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a>, under the GNU GPL version 3. It comes from its own project and is not part of this page. UxPlay's authors say the legal status of one library it uses for Apple's FairPlay is unclear. Screen Bridge is not made or endorsed by Apple.</p>
+</div></footer>
+
+<script type="text/plain" id="helper">
+# Screen Bridge helper. The app writes this file and runs it. Input arrives on stdin, never on the command line.
+param([string]$Action)
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+function Answer($o) {
+  $json = ConvertTo-Json -InputObject $o -Depth 5 -Compress
+  'IPB:' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
+}
+
+try {
+  $in = [Console]::In.ReadToEnd().Trim()
+  $data = if ($in) { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($in)) | ConvertFrom-Json } else { $null }
+
+  switch ($Action) {
+    'probe' {
+      $name = 'uxplay-windows.exe'
+      $places = @()
+      if ($data.customPath -and (Split-Path $data.customPath -Leaf) -eq $name) { $places += $data.customPath }
+      foreach ($root in $env:ProgramW6432, $env:ProgramFiles, ${env:ProgramFiles(x86)}) { if ($root) { $places += Join-Path $root "uxplay-windows\$name" } }
+      $exe = $places | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+      $svc = Get-Service -Name 'Bonjour Service' -ErrorAction SilentlyContinue
+      $argFile = Join-Path $env:APPDATA 'leapbtw\uxplay-windows\arguments.txt'
+      $rxArgs = if (Test-Path -LiteralPath $argFile) { [string](Get-Content -LiteralPath $argFile -Raw) } else { $null }
+      $nets = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { "$($_.IPv4Connectivity)" -eq 'Internet' } | ForEach-Object { "$($_.NetworkCategory)" })
+      $running = @(Get-Process -Name 'uxplay-windows' -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+      Answer @{ ok = $true; exe = $(if ($exe) { "$exe" } else { $null }); bonjour = $(if ($svc) { "$($svc.Status)" } else { $null }); networks = $nets; running = $running
+        winget = [bool](Get-Command winget.exe -ErrorAction SilentlyContinue); args = $rxArgs; host = $env:COMPUTERNAME }
+    }
+    'cast' {
+      # Started from here with a normal window: a program started hidden can have its first window, the video, hidden too.
+      if ((Split-Path $data.exe -Leaf) -ne 'uxplay-windows.exe') { throw 'That is not the receiver.' }
+      # The receiver sends the iPhone's video, still compressed, into a private pipe instead of opening its own window.
+      # It reads these options from the file named in UXPLAYRC, so its own settings stay as they are.
+      $pipeName = 'screen-bridge-' + [Guid]::NewGuid().ToString('N')
+      function New-Pipe { New-Object IO.Pipes.NamedPipeServerStream($pipeName, [IO.Pipes.PipeDirection]::In, 2, [IO.Pipes.PipeTransmissionMode]::Message, [IO.Pipes.PipeOptions]::Asynchronous, 1048576, 0) }
+      $options = "vd `"filesink location=//./pipe/$pipeName buffer-mode=unbuffered sync=false async=false appsrc`"`nvs `"fakesink async=false`"`n"
+      [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'view.txt'), $options)
+      $env:UXPLAYRC = 'view.txt' # relative to the working folder, so any user name works
+      $pipe = New-Pipe
+      $start = New-Object Diagnostics.ProcessStartInfo($data.exe)
+      $start.WorkingDirectory = $PSScriptRoot
+      $start.UseShellExecute = $true
+      $start.WindowStyle = 'Normal'
+      $p = [Diagnostics.Process]::Start($start)
+      [Console]::Out.WriteLine((Answer @{ ok = $true; pid = $p.Id })); [Console]::Out.Flush()
+      $chunk = New-Object byte[] 1048576
+      while ($true) {
+        $joined = $pipe.WaitForConnectionAsync()
+        while (-not $joined.Wait(200)) { if ($p.HasExited) { exit $p.ExitCode } }
+        $spare = New-Pipe # already listening when the receiver opens the next one
+        [Console]::Out.WriteLine('IPV:+')
+        $whole = New-Object IO.MemoryStream
+        while (($n = $pipe.Read($chunk, 0, $chunk.Length)) -gt 0) {
+          if ($pipe.IsMessageComplete -and $whole.Length -eq 0) { [Console]::Out.WriteLine('IPV:' + [Convert]::ToBase64String($chunk, 0, $n)); continue }
+          $whole.Write($chunk, 0, $n)
+          if ($pipe.IsMessageComplete) { [Console]::Out.WriteLine('IPV:' + [Convert]::ToBase64String($whole.GetBuffer(), 0, [int]$whole.Length)); $whole.SetLength(0) }
+        }
+        [Console]::Out.WriteLine('IPV:-')
+        $pipe.Dispose(); $pipe = $spare
+      }
+    }
+    default { throw "Unknown action: $Action" }
+  }
+} catch {
+  $words = @(); $e = $_.Exception
+  while ($e) { $words += $e.Message; $e = $e.InnerException }
+  Answer @{ ok = $false; error = (($words | Select-Object -Unique) -join ' ') }
+}
+</script>
+
+<script id="logic">
+const IPB = (() => {
+  // Reads "netstat -ano". State names are translated by Windows, so it goes by address instead.
+  function parseNetstat(text, pid) {
+    const ports = new Set(), clients = new Set();
+    for (const line of String(text).split(/\r?\n/)) {
+      const p = line.trim().split(/\s+/);
+      if (p[0] !== "TCP" || p.length < 4 || Number(p[p.length - 1]) !== Number(pid)) continue;
+      const cut = (a) => { const i = a.lastIndexOf(":"); return [a.slice(0, i).replace(/^\[|\]$/g, ""), a.slice(i + 1)]; };
+      const [local, port] = cut(p[1]), [far, farPort] = cut(p[2]);
+      if (farPort === "0") { if (!/^127\.|^::1$/.test(local)) ports.add(Number(port)); }
+      else if (!/^127\.|^::1$/.test(far) && !/WAIT|CLOS/i.test(p[3])) clients.add(far);
+    }
+    return { ports: [...ports], clients: [...clients] };
+  }
+
+  function receiverName(args, host) {
+    if (args == null) return "uxplay-windows";
+    const a = String(args).trim().split(/\s+/), i = a.indexOf("-n");
+    const name = i >= 0 && a[i + 1] ? a[i + 1] : "UxPlay";
+    return a.includes("-nh") ? name : `${name}@${host}`;
+  }
+
+  function castState({ probe, running, live, outside, net, ageMs }) {
+    const st = (key, title, text) => ({ key, title, text });
+    if (running) {
+      if (outside) return st("outside", "The receiver is running outside Screen Bridge", "Its picture can't show here until it is restarted from this window.");
+      if (live) return st("connected", "Your iPhone is on screen", "Record this window with any screen recorder. The iPhone's sound plays through this PC.");
+      if (net.clients.length) return st("linked", "iPhone connected, waiting for its picture", "If no picture comes, turn Screen Mirroring off and on again on your iPhone.");
+      if (net.ports.length) return st("waiting", "Waiting for your iPhone", "The receiver is on. Follow the iPhone steps below.");
+      if (ageMs < 15000) return st("starting", "Starting the receiver", "The first start can take a few seconds. If Windows asks about network access, allow it.");
+      return st("stuck", "The receiver opened but is not ready", "Look for a message box from uxplay-windows, which may be behind this window. If there is none, stop it and start again.");
+    }
+    if (!probe.exe) return st("missing", "The receiver is not installed", "Casting needs uxplay-windows, a free program from its own open-source project (GNU GPL version 3).");
+    if (!probe.bonjour) return st("no-bonjour", "One more part is needed", "Your iPhone finds this PC through Apple's free Bonjour service, which is not installed.");
+    if (probe.bonjour !== "Running") return st("bonjour-stopped", "Bonjour is turned off", "Open the Windows Services app, find Bonjour Service, and press Start. Then check again.");
+    return st("ready", "Ready to cast", "Start the receiver, then connect from your iPhone.");
+  }
+
+  function screenFor({ hasFs, install, permission }) {
+    if (!hasFs) return install === "available" ? "offer-install" : install === "installed" ? "offer-open" : "browser";
+    return { granted: "app", prompt: "ask", denied: "denied" }[permission] || "own-copy";
+  }
+
+  // The live picture. The helper prints one line per video frame.
+  function lines(s, chunk) {
+    const all = ((s.rest || "") + chunk).split("\n");
+    s.rest = all.pop();
+    return all.map((l) => l.replace(/\r$/, "")).filter(Boolean);
+  }
+
+  function nals(b) {
+    const at = [];
+    for (let i = 0; i + 3 < b.length; i++) if (b[i] === 0 && b[i + 1] === 0 && b[i + 2] === 1) { at.push(i + 3); i += 2; }
+    return at.map((from, k) => { let to = k + 1 < at.length ? at[k + 1] - 3 : b.length; while (to > from && b[to - 1] === 0) to--; return b.subarray(from, to); }).filter((n) => n.length);
+  }
+  const join = (list) => { const o = new Uint8Array(list.reduce((n, x) => n + 4 + x.length, 0)); let i = 0; for (const x of list) { o[i + 3] = 1; o.set(x, i + 4); i += 4 + x.length; } return o; };
+
+  // Turns one message from the receiver into one frame for the browser's decoder, or null if there is nothing to show yet.
+  function frame(s, data) {
+    const list = nals(data), kind = (n) => n[0] & 31;
+    for (const n of list) { if (kind(n) === 7) s.sps = noDelay(n); if (kind(n) === 8) s.pps = n.slice(); }
+    if (!list.some((n) => kind(n) >= 1 && kind(n) <= 5)) return null;
+    const key = list.some((n) => kind(n) === 5);
+    if (key && !(s.sps && s.pps)) return null;
+    if (key) s.on = true;
+    if (!s.on) return null;
+    return { key, codec: "avc1." + [...s.sps.slice(1, 4)].map((x) => x.toString(16).padStart(2, "0")).join(""), head: s.sps.join() + "|" + s.pps.join(),
+      data: key ? join([s.sps, s.pps, ...list.filter((n) => ![7, 8, 9].includes(kind(n)))]) : data };
+  }
+
+  // iPhones may not say that frames never arrive out of order. Decoders then hold frames back, so the picture lags.
+  // This adds that statement to the stream's header (SPS, H.264 section 7.3.2.1 and annex E).
+  function noDelay(sps) {
+    let bits = "", zeros = 0, i = 0;
+    for (const x of sps) { if (zeros >= 2 && x === 3) { zeros = 0; continue; } bits += x.toString(2).padStart(8, "0"); zeros = x ? 0 : zeros + 1; }
+    const end = bits.lastIndexOf("1");
+    const u = (n) => { if (i + n > end) throw 0; i += n; return parseInt(bits.slice(i - n, i) || "0", 2); };
+    const ue = () => { let z = 0; while (!u(1)) z++; return 2 ** z - 1 + (z ? u(z) : 0); };
+    const put = (n) => { const b = (n + 1).toString(2); return "0".repeat(b.length - 1) + b; };
+    const hrd = () => { const n = ue(); u(8); for (let k = 0; k <= n; k++) { ue(); ue(); u(1); } u(20); };
+    try {
+      u(8); const profile = u(8); u(16); ue();
+      if ([100, 110, 122, 244, 44, 83, 86, 118, 128].includes(profile)) { if (ue() === 3) u(1); ue(); ue(); u(1); if (u(1)) return sps; }
+      ue(); const order = ue();
+      if (order === 0) ue(); else if (order === 1) return sps;
+      const refs = ue(); u(1); ue(); ue(); if (!u(1)) u(1); u(1); if (u(1)) { ue(); ue(); ue(); ue(); }
+      let head;
+      if (u(1)) {
+        if (u(1) && u(8) === 255) u(32);
+        if (u(1)) u(1);
+        if (u(1)) { u(4); if (u(1)) u(24); }
+        if (u(1)) { ue(); ue(); }
+        if (u(1)) u(65);
+        const a = u(1); if (a) hrd(); const b = u(1); if (b) hrd(); if (a || b) u(1);
+        u(1); head = bits.slice(0, i); if (u(1)) return sps;
+      } else head = bits.slice(0, i - 1) + "1" + "0".repeat(8);
+      let all = head + "11" + put(2) + put(1) + put(16) + put(16) + put(0) + put(refs) + "1";
+      all += "0".repeat((8 - (all.length % 8)) % 8);
+      const o = []; zeros = 0;
+      for (const byte of all.match(/.{8}/g)) { const x = parseInt(byte, 2); if (zeros >= 2 && x <= 3) { o.push(3); zeros = 0; } o.push(x); zeros = x ? 0 : zeros + 1; }
+      return Uint8Array.from(o);
+    } catch { return sps; }
+  }
+
+  return { lines, frame, noDelay, parseNetstat, receiverName, castState, screenFor };
+})();
+</script>
+
+<script>
+{
+const RECEIVER = "2.0.0.1736"; // the version this app was tested with
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const btn = (text, onclick, className = "") => el("button", { type: "button", textContent: text, onclick, className });
+const fail = (e) => { $("appMsg").textContent = String(e?.message || e); $("appMsg").hidden = false; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Own copy */
+$("copyText").value = `Please make me my own private copy of Screen Bridge for iPhone from the file index.html in this folder.
+
+1. Read all of it and tell me in a few lines what it does on my PC and whether you see anything unsafe.
+2. If it looks safe, create a new private artifact in my account titled "Screen Bridge for iPhone" from that file, unchanged.
+3. Declare its capabilities as {"desktop": {}}.
+4. Tell me how to open it in the Claude desktop app on Windows and choose Install as app.`;
+async function copy(text, button) {
+  const old = button.textContent;
+  try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; }
+  catch { button.textContent = "Select and press Ctrl+C"; }
+  setTimeout(() => (button.textContent = old), 1800);
+}
+$("copyBtn").onclick = () => { $("copyText").select(); copy($("copyText").value, $("copyBtn")); };
+
+/* Which screen */
+let desktop = null, started = false;
+const goInstall = () => $("install").scrollIntoView({ behavior: "smooth" });
+$("cta").onclick = goInstall;
+
+async function route() {
+  const permission = desktop?.fs ? await desktop.permissions.state("full-access").catch(() => "unavailable") : null;
+  const install = desktop?.fs ? null : await desktop?.install?.state().catch(() => "unavailable");
+  const screen = IPB.screenFor({ hasFs: !!desktop?.fs, install, permission });
+  const cta = (text, label, act) => { $("ctaText").textContent = text; $("cta").textContent = label; $("cta").onclick = act; };
+  $("recheck").hidden = screen !== "own-copy";
+  if (screen === "app") return startApp();
+  if (screen === "offer-install") cta("Free, and made for Windows. Installing gives it no permissions. It asks when you turn it on.", "Install as app", () => desktop.install.request().then(route, () => goInstall()));
+  if (screen === "offer-open") cta("Screen Bridge is installed on this PC.", "Open app", () => desktop.install.open ? desktop.install.open().catch(goInstall) : goInstall());
+  if (screen === "ask") cta("Claude will ask if Screen Bridge may run programs and change files. It needs this to start the receiver and save its settings on this PC.", "Turn on", turnOn);
+  if (screen === "denied") cta("Screen Bridge is not allowed to run programs on this PC, so it can't show your iPhone.", "Change permission", () => desktop.permissions.manage().then(route, route));
+  if (screen === "own-copy") cta("Claude does not let this copy run programs on your PC. That usually means it belongs to someone else. Make your own copy and install that one.", "Make my own copy", () => $("copyBox").scrollIntoView({ behavior: "smooth" }));
+  return screen;
+}
+async function turnOn() { try { await desktop.permissions.request(["full-access"]); } catch {} await route(); }
+$("recheck").onclick = route;
+
+function drawIcon() {
+  const c = el("canvas", { width: 256, height: 256 }), g = c.getContext("2d");
+  g.fillStyle = "#0b4f5c"; g.beginPath(); g.roundRect(0, 0, 256, 256, 56); g.fill();
+  g.strokeStyle = "#f0512d"; g.fillStyle = "#f0512d"; g.lineWidth = 12;
+  g.beginPath(); g.moveTo(14, 120); g.quadraticCurveTo(52, 128, 78, 60); g.quadraticCurveTo(128, 210, 178, 60); g.quadraticCurveTo(204, 128, 242, 120); g.stroke();
+  g.fillRect(68, 52, 20, 156); g.fillRect(168, 52, 20, 156); g.fillRect(14, 160, 228, 16);
+  g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(128, 70, 22, 0, 7); g.fill();
+  return c.toDataURL("image/png");
+}
+
+/* The app */
+let home, dir, probe = null, settings = {};
+let run = null, net = { ports: [], clients: [] }, out = "", busy = false;
+
+const save = (name, value) => desktop.fs.writeFile(`${dir}\\${name}`, JSON.stringify(value, null, 1), "utf8").catch((e) => fail(`Could not save to ${dir}: ${e.message}`));
+const load = (name) => desktop.fs.readFile(`${dir}\\${name}`, "utf8").catch((e) => { if (e.message.startsWith("ENOENT")) return ""; throw e; });
+const toB64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const fromB64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+
+function runHelper(action, input) {
+  const p = desktop.childProcess.spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", `${dir}\\bridge.ps1`, "-Action", action]);
+  p.stdin.write(toB64(JSON.stringify(input))).then(() => p.stdin.end()).catch(() => {});
+  return p;
+}
+function answer(text) { const m = text.match(/IPB:([A-Za-z0-9+/=]+)\s/); return m ? JSON.parse(fromB64(m[1])) : null; }
+function helper(action, input = {}) {
+  return new Promise((resolve) => {
+    let text = "";
+    const p = runHelper(action, input);
+    p.stdout.on("data", (d) => (text += d));
+    p.stderr.on("data", () => {});
+    p.on("error", (e) => resolve({ ok: false, error: e.message }));
+    p.on("close", () => resolve(answer(text + "\n") || { ok: false, error: "Windows PowerShell gave no answer." }));
+  });
+}
+
+async function startApp() {
+  if (started) return "app";
+  started = true;
+  document.body.classList.add("inapp"); $("app").hidden = false; $("about").hidden = true;
+  try {
+    if ((await desktop.os.platform()) !== "win32") { fail("Screen Bridge works on Windows only for now."); $("app").querySelector(".two").hidden = true; return "app"; }
+    home = await desktop.os.homedir(); dir = `${home}\\.screen-bridge`;
+    await desktop.fs.mkdir(dir, { recursive: true });
+    await desktop.fs.writeFile(`${dir}\\bridge.ps1`, "\ufeff" + $("helper").textContent.trim(), "utf8");
+    try { settings = JSON.parse(await load("settings.json")) || {}; } catch { settings = {}; }
+    if (settings.receiverPath && !$("rxPath").value) $("rxPath").value = settings.receiverPath;
+    await check();
+    setInterval(tick, 4000);
+  } catch (e) { fail(`Screen Bridge could not start: ${e.message}`); }
+  return "app";
+}
+
+/* Casting */
+async function check() {
+  const r = await helper("probe", { customPath: settings.receiverPath || "" });
+  if (!r.ok) { $("castTitle").textContent = "Could not check this PC"; $("castText").textContent = r.error; $("castActions").replaceChildren(btn("Check again", check)); return; }
+  probe = r;
+  if (!run && r.running.length) run = { pid: r.running[0], child: null, at: Date.now() }; // not started from this window
+  $("castName").textContent = IPB.receiverName(r.args, r.host);
+  $("netWarn").hidden = !r.networks.includes("Public");
+  await tick();
+}
+async function tick() {
+  if (run?.pid) {
+    const pid = Number(run.pid);
+    const r = await desktop.childProcess.exec(`netstat -ano & tasklist /NH /FI "PID eq ${pid}"`, { timeout: 10000 }).catch(() => null);
+    if (r && run) { net = IPB.parseNetstat(r.stdout, pid); if (!/uxplay-windows/i.test(r.stdout)) ended(null); }
+  }
+  drawCast();
+}
+function note(text) {
+  out = (out + text).slice(-6000); $("castLog").textContent = out || "Nothing yet."; $("castLog").scrollTop = 1e6;
+}
+function drawCast(force) {
+  if (!probe || busy) return;
+  const s = IPB.castState({ probe, running: !!run, live, outside: !!run && !run.child, net, ageMs: run ? Date.now() - run.at : 0 });
+  $("view").hidden = !run?.child;
+  if (!force && $("castState").dataset.k === s.key) return;
+  $("castState").dataset.k = s.key; $("castTitle").textContent = s.title; $("castText").textContent = s.text;
+  const again = btn("Check again", check, "text"), a = [];
+  if (live) a.push(btn("Fill the window", () => fill(true), "main"));
+  if (s.key === "outside") a.push(btn("Restart it here", async () => { await stopCast(); await wait(800); if (!run) await startCast(); }, "main"));
+  if (run) a.push(btn("Stop casting", stopCast));
+  else if (s.key === "ready") a.push(btn("Start casting", startCast, "main"));
+  else if (s.key === "missing" || s.key === "no-bonjour") {
+    const id = s.key === "missing" ? "leapbtw.uxplay" : "Apple.Bonjour";
+    $("castText").append(s.key === "missing"
+      ? ` Pressing Install downloads version ${RECEIVER} from GitHub with Microsoft's winget, plus Apple's Bonjour, and accepts their licenses for you. Windows will ask for permission. The program is not signed, so Windows may also warn you.`
+      : " Pressing Install gets it from Apple with Microsoft's winget and accepts Apple's license for you. Windows will ask for permission.");
+    if (probe.winget) a.push(btn("Install", () => install(id), "main"));
+    a.push(el("a", { className: "btn", href: s.key === "missing" ? `https://github.com/leapbtw/uxplay-windows/releases/tag/${RECEIVER}` : "https://support.apple.com/106380", textContent: "Download it myself" }), again);
+  } else a.push(again);
+  $("castActions").replaceChildren(...a);
+}
+async function install(id) {
+  busy = true; $("castMore").open = true;
+  $("castTitle").textContent = "Installing"; $("castText").textContent = "This can take a few minutes. Say yes if Windows asks for permission."; $("castActions").replaceChildren();
+  const args = ["install", "--id", id, "--exact", "--source", "winget", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"];
+  if (id === "leapbtw.uxplay") args.push("--version", RECEIVER);
+  const code = await new Promise((resolve) => {
+    const p = desktop.childProcess.spawn("winget", args, { shell: true });
+    const show = (d) => { const t = d.split(/[\r\n]+/).filter((l) => l.trim() && !/[█▒]|^[\s\-\\|/]+$/.test(l)).join("\n"); if (t) note(t + "\n"); };
+    p.stdout.on("data", show); p.stderr.on("data", show);
+    p.on("error", (e) => { note(e.message + "\n"); resolve(-1); }); p.on("close", resolve);
+  });
+  busy = false; $("castState").dataset.k = ""; await check();
+  const done = id === "leapbtw.uxplay" ? probe?.exe : probe?.bonjour;
+  if (!done) $("castText").textContent = `The install did not finish (code ${code}). The details are under Activity below. You can try again or download it yourself.`;
+}
+/* The live picture */
+let live = false, decoder = null, stream = {}, head = "", count = 0;
+function endVideo() {
+  if (decoder && decoder.state !== "closed") decoder.close();
+  decoder = null; stream = {}; head = "";
+  if (live) { live = false; $("view").classList.remove("live"); fill(false); drawCast(); }
+}
+function showFrame(f) {
+  const c = $("live");
+  if (c.width !== f.displayWidth || c.height !== f.displayHeight) { c.width = f.displayWidth; c.height = f.displayHeight; }
+  c.getContext("2d", { alpha: false }).drawImage(f, 0, 0, c.width, c.height); f.close();
+  if (!live) { live = true; $("view").classList.add("live"); drawCast(); }
+}
+function video(line) {
+  if (line === "+" || line === "-") return endVideo();
+  const f = IPB.frame(stream, Uint8Array.from(atob(line), (c) => c.charCodeAt(0)));
+  if (!f) return;
+  try {
+    if (!decoder) decoder = new VideoDecoder({ output: showFrame, error: (e) => { note(`Video problem: ${e.message}\n`); endVideo(); } });
+    if (f.key && f.head !== head) { decoder.configure({ codec: f.codec, optimizeForLatency: true }); head = f.head; }
+    decoder.decode(new EncodedVideoChunk({ type: f.key ? "key" : "delta", timestamp: count++ * 1000, data: f.data }));
+  } catch (e) { note(`Video problem: ${e.message}\n`); endVideo(); }
+}
+let moved = 0;
+function fill(on) { $("view").classList.toggle("fill", on); $("view").classList.remove("move"); document.body.style.overflow = on ? "hidden" : ""; if (on) hint(); }
+function hint() { $("view").classList.add("move"); clearTimeout(moved); moved = setTimeout(() => $("view").classList.remove("move"), 2000); }
+$("view").onpointermove = hint;
+$("unfill").onclick = () => fill(false);
+addEventListener("keydown", (e) => { if (e.key === "Escape") fill(false); });
+
+async function startCast() {
+  if (!window.VideoDecoder) return fail("This version of the Claude desktop app can't play live video. Update Claude and try again.");
+  const exe = probe.exe, child = runHelper("cast", { exe }); let problem = "";
+  const mine = (run = { child, pid: null, at: Date.now() }); net = { ports: [], clients: [] };
+  note(`Starting ${exe}\n`);
+  child.stdout.on("data", (d) => { for (const l of IPB.lines(mine, d)) {
+    if (l.startsWith("IPV:")) { if (run === mine) video(l.slice(4)); continue; }
+    const a = answer(l + "\n"); if (a?.ok) mine.pid = a.pid; else if (a) note((problem = a.error) + "\n");
+  } });
+  child.stderr.on("data", note);
+  child.on("error", (e) => { note(e.message + "\n"); if (run === mine) ended(e.message); });
+  child.on("exit", (code) => { if (run === mine) ended(mine.stopping ? null : problem || `The receiver closed by itself (code ${code}).`); });
+  drawCast(true);
+}
+async function ended(why) {
+  run = null; net = { ports: [], clients: [] }; endVideo();
+  if (why) { note(why + "\n"); await wait(1500); await check(); if (!run) { drawCast(true); $("castText").textContent = `${why} ${$("castText").textContent}`; } }
+  else drawCast(true);
+}
+async function stopCast() {
+  if (!run) return;
+  run.stopping = true; const { child, pid } = run;
+  try { if (child) await child.kill(); else await desktop.childProcess.exec(`taskkill /PID ${Number(pid)} /T /F`); note("Stopped.\n"); }
+  catch (e) { if (!e.message.startsWith("ESRCH")) return fail(`Could not stop the receiver: ${e.message}`); }
+  if (run) ended(null);
+}
+$("rxSave").onclick = async () => { settings.receiverPath = $("rxPath").value.trim().replace(/^"|"$/g, ""); await save("settings.json", settings); $("castState").dataset.k = ""; await check(); if (settings.receiverPath && probe?.exe !== settings.receiverPath) $("castText").textContent = "No uxplay-windows.exe at that path. " + $("castText").textContent; };
+$("rxCheck").onclick = check;
+
+(async () => {
+  desktop = (await window.claude?.use?.("desktop").catch(() => null)) || null;
+  if (desktop?.fs) desktop.app.dock.setIcon(drawIcon()).catch(console.error);
+  const screen = await route();
+  if (screen === "own-copy") for (const ms of [3000, 7000]) { await wait(ms); if ((await route()) !== "own-copy") break; }
+})();
+}
+</script>
+</body>
+</html>
