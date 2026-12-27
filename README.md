@@ -4,6 +4,18 @@ See your iPhone's screen live in a window on your Windows PC, and record that wi
 
 Screen Bridge for iPhone is a single HTML file that runs as a Claude artifact with desktop access and installs as a Windows app. It starts a separate AirPlay receiver, takes the video from it and draws it in its own window. There is no server and no build step.
 
+## Screenshots
+
+Real Windows captures from the development build, cropped to show mirroring only. Personal widgets are hidden.
+
+**Ready to cast**
+
+![Screen Bridge on Windows showing the Ready to cast status and Start casting button](docs/screenshots/ready-to-cast.png)
+
+**Live mirroring**
+
+![Screen Bridge showing a mirrored iPhone with Fill the window and Stop casting controls](docs/screenshots/live-mirroring.png)
+
 ## What it does not do
 
 - **No remote control.** You can't tap, type or control the iPhone from the PC.

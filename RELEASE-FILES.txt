@@ -9,3 +9,5 @@ tests/helper.test.mjs
 tests/load.mjs
 tests/logic.test.mjs
 tests/package.test.mjs
+docs/screenshots/ready-to-cast.png
+docs/screenshots/live-mirroring.png
